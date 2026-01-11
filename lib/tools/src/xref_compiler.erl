@@ -381,6 +381,7 @@ conversions(edge, From, {line, Line})
 conversions(vertex, From, {line, line}) when is_atom(From) -> ok;
 conversions(vertex, From, To) when is_atom(From), is_atom(To) -> ok;
 conversions(edge, From, To) when is_atom(From), is_atom(To) -> ok;
+conversions(path, From, {line, line}) when is_atom(From) -> ok;
 %% "Extra":
 conversions(edge, {line, Line}, To)
                  when is_atom(To), Line =/= all_line_call -> ok;
@@ -651,7 +652,9 @@ special(vertex, application, ToType, A) ->
     special(vertex, module, ToType, M);
 special(vertex, release, ToType, R) ->
     A = {inverse_image, {get, a2r}, R},
-    special(vertex, application, ToType, A).
+    special(vertex, application, ToType, A);
+special(path, function, {line, line}, Path) ->
+    {fun path_to_lines/2, {get, def_at}, Path}.
 
 line_edges(VEs, CallAt) ->
     {put, ?T(ves), VEs,
@@ -669,6 +672,12 @@ funs_to_lines(DefAt, CallAt) ->
     T2 = composite(substitution(1, T1), CallAt),
     Fun = fun({{{V1,V2},{L1,L2}},Ls}) -> {{{V1,L1},{V2,L2}},Ls} end,
     projection({external, Fun}, T2).
+
+%% Convert a path (list of MFAs) to a list of {MFA, Line} tuples.
+%% Preserves the order of the path. Line is 0 for functions not in DefAt.
+path_to_lines(DefAt, Path) ->
+    DefAtMap = maps:from_list(to_external(DefAt)),
+    [{MFA, maps:get(MFA, DefAtMap, 0)} || MFA <- Path].
 
 what_type('Rel')         -> release;
 what_type('App')         -> application;

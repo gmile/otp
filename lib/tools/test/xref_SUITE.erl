@@ -564,6 +564,10 @@ lines(Conf) when is_list(Conf) ->
     {ok, _} = eval("\"r1\":Rel", [r1], S),
     {ok, _} = eval("_:_/-1", [], S),
 
+    %% (Lin) on paths - returns list of {MFA, DefinitionLine} tuples
+    [D1, D4] = eval("(Lin) ({m1:f1/1, m2:f4/4} of closure E)", S),
+    [D1, D2, D4] = eval("(Lin) ({m1:f1/1, m1:f2/2, m2:f4/4} of closure E)", S),
+
     ok.
 
 %% More Inter Call Graph, loops and "unusual" cases
@@ -2059,6 +2063,11 @@ basic(Conf) when is_list(Conf) ->
         [F1,F6,F7,F4,F5,UF1] -> ok
     end,
     [a2,a1,a2] = eval("{a2} of AE", S),
+
+    %% (Lin) on paths - line numbers for functions in call chain
+    [D1, D6] = eval(f("(Lin) (~p of closure E)", [{F1, F6}]), S),
+    %% Unknown function UF1 has no definition, returns line 0
+    [{F5, 97}, {UF1, 0}] = eval(f("(Lin) (~p of closure E)", [{F5, UF1}]), S),
 
     %% weak/strict
     {ok, _} = eval("weak {m1,m2}", [{m1,m1},{m1,m2},{m2,m2}], S),
